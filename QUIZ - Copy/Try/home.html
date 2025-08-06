@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inter-House Quiz Competition</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom CSS for animations and specific styles not easily done with Tailwind */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+
+        /* Background Video Container */
+        .video-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1; /* Send it behind content */
+        }
+
+        .video-background video {
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            object-fit: cover; /* Ensure video covers the entire area */
+        }
+
+        /* Dark overlay for text readability */
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6); /* Darker overlay */
+            z-index: 0;
+        }
+
+        /* Keyframe for subtle title glow/pulse */
+        @keyframes pulse-glow {
+            0%, 100% {
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.4), 0 0 20px rgba(255, 255, 255, 0.2);
+            }
+            50% {
+                text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 30px rgba(255, 255, 255, 0.4);
+            }
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        /* Keyframe for card entrance animation */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-animation {
+            animation: slideInUp 0.8s ease-out forwards;
+            opacity: 0; /* Start hidden */
+        }
+
+        /* Delay for staggered card animation */
+        .card-1 { animation-delay: 0.1s; }
+        .card-2 { animation-delay: 0.2s; }
+        .card-3 { animation-delay: 0.3s; }
+        .card-4 { animation-delay: 0.4s; }
+        .card-5 { animation-delay: 0.5s; }
+        .card-6 { animation-delay: 0.6s; }
+        .card-7 { animation-delay: 0.7s; }
+
+
+        /* Custom gradient for cards */
+        .card-gradient {
+            background: linear-gradient(135deg, #6366f1, #a855f7); /* Indigo to Purple */
+        }
+        .card-gradient-hover {
+            background: linear-gradient(135deg, #818cf8, #c084fc); /* Lighter on hover */
+        }
+
+        /* Custom button ripple effect */
+        .ripple-effect {
+            position: relative;
+            overflow: hidden;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .ripple-effect:after {
+            content: "";
+            display: block;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            background-image: radial-gradient(circle, #fff 10%, transparent 10.01%);
+            background-repeat: no-repeat;
+            background-position: 50%;
+            transform: scale(10, 10);
+            opacity: 0;
+            transition: transform .5s, opacity 1s;
+        }
+
+        .ripple-effect:active:after {
+            transform: scale(0, 0);
+            opacity: .2;
+            transition: 0s;
+        }
+
+        /* Particle effect (optional, can be added with JS for more complexity) */
+        .particle-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1; /* Above video, below content */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center justify-center relative">
+
+    <!-- Background Video and Overlay -->
+    <div class="video-background">
+        <!-- Video source updated to your local path -->
+        <video autoplay loop muted playsinline>
+            <source src="Assets/Clips/space.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+        <div class="video-overlay"></div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="relative z-10 w-full max-w-6xl p-4 md:p-8 lg:p-12 flex flex-col items-center justify-center text-center">
+
+        <!-- Header Section -->
+        <header class="mb-12">
+            <h1 class="text-5xl md:text-7xl lg:text-8xl font-extrabold mb-4 leading-tight animate-pulse-glow">
+                Inter-House Quiz Competition
+            </h1>
+            <p class="text-xl md:text-2xl lg:text-3xl font-light text-gray-300">
+                Date: 2082-04-23
+            </p>
+        </header>
+
+        <!-- Quiz Rounds Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 w-full">
+            <!-- General Knowledge (G.K) -->
+            <a href="rounds\round1\round1.html" target="_blank" class="card-animation card-1 bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">General Knowledge</h2>
+            </a>
+
+            <!-- Mix Round -->
+            <a href="rounds\round2\round2.html" target="_blank" class="card-animation card-2 bg-gradient-to-br from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Mix Round</h2>
+            </a>
+
+            <!-- Visual Round -->
+            <a href="rounds\round3\round3.html" target="_blank" class="card-animation card-3 bg-gradient-to-br from-green-600 to-teal-600 hover:from-green-500 hover:to-teal-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Visual Round</h2>
+            </a>
+
+            <!-- Idioms Round -->
+            <a href="rounds\round4\round4.html" target="_blank" class="card-animation card-4 bg-gradient-to-br from-pink-600 to-red-600 hover:from-pink-500 hover:to-red-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Idioms Round</h2>
+            </a>
+
+            <!-- Rapid Fire -->
+            <a href="rounds\round5\round5.html" target="_blank" class="card-animation card-5 bg-gradient-to-br from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Rapid Fire</h2>
+            </a>
+
+            <!-- Maths & IQ -->
+            <a href="rounds\round6\round6.html" target="_blank" class="card-animation card-6 bg-gradient-to-br from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Maths & IQ</h2>
+            </a>
+
+            <!-- Valmiki Round (Centered in its row) -->
+            <a href="rounds\round7\round7.html" target="_blank" class="card-animation card-7 md:col-start-2 bg-gradient-to-br from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 transition-all duration-300 ease-in-out transform hover:scale-105
+                        rounded-2xl shadow-xl p-6 md:p-8 flex flex-col items-center justify-center cursor-pointer ripple-effect">
+                <h2 class="text-3xl md:text-4xl font-bold mb-3">Valmiki Round</h2>
+            </a>
+        </section>
+
+    </main>
+
+    <script>
+        // No specific JavaScript needed for simple link clicks, as <a> tags handle navigation.
+    </script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quiz Question</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    background: #000;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100vh; position: relative;
+    transition: background-color 0.3s ease;
+  }
+  #question {
+    font-size: 3rem;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  #timerBar {
+    width: 80%;
+    height: 20px;
+    background: #222;
+    margin-bottom: 10px;
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #timerFill {
+    height: 100%;
+    width: 0%;
+    background-color: #ffcc00;
+    transition: width 0.1s linear;
+  }
+  #timerText {
+    font-size: 1.8rem;
+    margin-bottom: 30px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    font-family: 'Courier New', Courier, monospace;
+    user-select: none;
+  }
+  #controls {
+    position: absolute;
+    bottom: 30px;
+    right: 30px;
+    display: flex;
+    gap: 6px;
+  }
+  .btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid #fff;
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    color: #fff;
+    font-size: 12px;
+    transition: 0.2s;
+    user-select: none;
+    min-width: 36px;
+    text-align: center;
+  }
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  #quietPopup, #answerPopup {
+    position: absolute;
+    top: 50px;
+    font-size: 2.5rem;
+    background-color: rgba(255, 255, 255, 0.9);
+    color: black;
+    padding: 10px 20px;
+    border-radius: 10px;
+    display: none;
+    animation: fadeInOut 2s ease-in-out;
+    user-select: none;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: scale(0.8); }
+    10% { opacity: 1; transform: scale(1); }
+    90% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.8); }
+  }
+  #overlayCorrect, #overlayWrong {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    z-index: 9999;
+  }
+  #overlayCorrect {
+    background: rgba(0, 204, 102, 0.6);
+  }
+  #overlayWrong {
+    background: rgba(204, 51, 51, 0.6);
+  }
+</style>
+</head>
+<body>
+
+  <div id="quietPopup">Keep Quiet Everyone!</div>
+  <div id="answerPopup">Prithvi Narayan Shah</div>
+  <div id="question">Who unified Nepal?</div>
+
+  <div id="timerBar"><div id="timerFill"></div></div>
+  <div id="timerText">00 : 00</div>
+
+  <div id="controls">
+    <button class="btn" onclick="startTimer(15)">15s</button>
+    <button class="btn" onclick="startTimer(30)">30s</button>
+    <button class="btn" onclick="markCorrect()">✔</button>
+    <button class="btn" onclick="markWrong()">✖</button>
+    <button class="btn" onclick="showQuietPopup()">SP</button>
+    <button class="btn" onclick="goBack()">B</button>
+    <button class="btn" onclick="showAnswerPopup()">R</button>
+  </div>
+
+  <div id="overlayCorrect"></div>
+  <div id="overlayWrong"></div>
+
+  <!-- Audio Context for Web Audio API sounds -->
+  <script>
+    let timerInterval = null;
+    let duration = 0;
+    let timeLeft = 0;
+    let audioContext = null;
+    let timerSoundPlayed = false;
+
+    const overlayCorrect = document.getElementById('overlayCorrect');
+    const overlayWrong = document.getElementById('overlayWrong');
+
+    // Initialize Audio Context on first user interaction
+    function initAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+    }
+
+    // Generate timer alarm sound (pleasant buzzer that audience can hear clearly)
+    function createTimerSound() {
+      if (!audioContext) return;
+      
+      // Create multiple beeps for an alarm effect
+      for (let i = 0; i < 6; i++) {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        const startTime = audioContext.currentTime + (i * 0.3);
+        
+        // Alternating high-low alarm pattern
+        const frequency = i % 2 === 0 ? 1000 : 800;
+        oscillator.frequency.setValueAtTime(frequency, startTime);
+        
+        gainNode.gain.setValueAtTime(0, startTime);
+        gainNode.gain.linearRampToValueAtTime(0.4, startTime + 0.05);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.25);
+        
+        oscillator.start(startTime);
+        oscillator.stop(startTime + 0.25);
+      }
+    }
+
+    // Generate correct answer sound (pleasant ding)
+    function createCorrectSound() {
+      if (!audioContext) return;
+      
+      const oscillator1 = audioContext.createOscillator();
+      const oscillator2 = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator1.connect(gainNode);
+      oscillator2.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator1.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+      oscillator2.frequency.setValueAtTime(659.25, audioContext.currentTime); // E5
+      
+      gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+      
+      oscillator1.start(audioContext.currentTime);
+      oscillator2.start(audioContext.currentTime);
+      oscillator1.stop(audioContext.currentTime + 0.8);
+      oscillator2.stop(audioContext.currentTime + 0.8);
+    }
+
+    // Generate wrong answer sound (clear buzzer sound)
+    function createWrongSound() {
+      if (!audioContext) return;
+      
+      // Create a distinctive "wrong" buzzer sound
+      const oscillator1 = audioContext.createOscillator();
+      const oscillator2 = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator1.connect(gainNode);
+      oscillator2.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      // Create a harsh, dissonant sound for wrong answer
+      oscillator1.frequency.setValueAtTime(150, audioContext.currentTime);
+      oscillator2.frequency.setValueAtTime(160, audioContext.currentTime); // Slight dissonance
+      
+      // Make it sound like a game show buzzer
+      gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.4, audioContext.currentTime + 0.05);
+      gainNode.gain.linearRampToValueAtTime(0.4, audioContext.currentTime + 0.8);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.2);
+      
+      oscillator1.start(audioContext.currentTime);
+      oscillator2.start(audioContext.currentTime);
+      oscillator1.stop(audioContext.currentTime + 1.2);
+      oscillator2.stop(audioContext.currentTime + 1.2);
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m.toString().padStart(2,'0')} : ${s.toString().padStart(2,'0')}`;
+    }
+
+    function startTimer(seconds) {
+      initAudioContext(); // Initialize audio on user interaction
+      
+      clearInterval(timerInterval);
+      duration = seconds;
+      timeLeft = seconds;
+      timerSoundPlayed = false;
+
+      const fill = document.getElementById("timerFill");
+      const timerText = document.getElementById("timerText");
+
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      timerText.textContent = formatTime(timeLeft);
+
+      void fill.offsetWidth; // reflow
+      fill.style.transition = `width ${duration}s linear`;
+      fill.style.width = '100%';
+
+      const startTime = Date.now();
+
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        timeLeft = Math.max(0, Math.ceil(duration - elapsed));
+        timerText.textContent = formatTime(timeLeft);
+
+        // Play timer sound when time reaches zero (only once)
+        if (timeLeft === 0 && !timerSoundPlayed) {
+          timerSoundPlayed = true;
+          createTimerSound();
+          clearInterval(timerInterval);
+        }
+      }, 100);
+    }
+
+    function showOverlay(overlay) {
+      overlay.style.opacity = '1';
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+      }, 1500);
+    }
+
+    function markCorrect() {
+      initAudioContext();
+      clearInterval(timerInterval);
+      resetTimer();
+      showOverlay(overlayCorrect);
+      createCorrectSound();
+    }
+
+    function markWrong() {
+      initAudioContext();
+      clearInterval(timerInterval);
+      resetTimer();
+      showOverlay(overlayWrong);
+      createWrongSound();
+    }
+
+    function resetTimer() {
+      const fill = document.getElementById("timerFill");
+      const timerText = document.getElementById("timerText");
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      timerText.textContent = "00 : 00";
+      void fill.offsetWidth;
+      fill.style.transition = 'width 0.1s linear';
+      timerSoundPlayed = false;
+    }
+
+    function showQuietPopup() {
+      let popup = document.getElementById("quietPopup");
+      popup.style.display = 'block';
+      setTimeout(() => popup.style.display = 'none', 2000);
+    }
+
+    function goBack() {
+      // Redirect to main page - you can change this URL to your main page
+      window.location.href = 'round5.html'; // or whatever your main page is
+    }
+
+    function showAnswerPopup() {
+      let popup = document.getElementById("answerPopup");
+      popup.style.display = 'block';
+      setTimeout(() => popup.style.display = 'none', 10000);
+    }
+
+    // Initialize audio context on page load when user clicks anywhere
+    document.addEventListener('click', initAudioContext, { once: true });
+  </script>
+
+</body>
+</html>
